@@ -10,6 +10,7 @@ const SETTINGS_FILE = () => join(app.getPath('userData'), 'settings.json')
 interface StoredSettings {
   apiKeyEncrypted?: string // base64 — key GenVoice (tên field cũ, giữ nguyên)
   elevenlabsApiKeyEncrypted?: string // base64
+  vibiApiKeyEncrypted?: string // base64
   provider?: TtsProvider // nguồn đang chọn trên UI
   outputDir?: string
 }
@@ -30,8 +31,12 @@ async function writeSettingsFile(settings: StoredSettings): Promise<void> {
 
 // Field lưu key theo nguồn. Key GenVoice giữ tên field cũ `apiKeyEncrypted`
 // để bản cập nhật vẫn đọc được key user đã lưu trước khi có ElevenLabs.
-const KEY_FIELD: Record<TtsProvider, 'apiKeyEncrypted' | 'elevenlabsApiKeyEncrypted'> = {
+const KEY_FIELD: Record<
+  TtsProvider,
+  'apiKeyEncrypted' | 'elevenlabsApiKeyEncrypted' | 'vibiApiKeyEncrypted'
+> = {
   genvoice: 'apiKeyEncrypted',
+  vibi: 'vibiApiKeyEncrypted',
   elevenlabs: 'elevenlabsApiKeyEncrypted'
 }
 
@@ -75,7 +80,9 @@ export async function saveProvider(provider: TtsProvider): Promise<void> {
 
 export async function loadProvider(): Promise<TtsProvider> {
   const settings = await readSettingsFile()
-  return settings.provider === 'elevenlabs' ? 'elevenlabs' : 'genvoice'
+  return settings.provider === 'elevenlabs' || settings.provider === 'vibi'
+    ? settings.provider
+    : 'genvoice'
 }
 
 export async function saveOutputDir(dir: string): Promise<void> {

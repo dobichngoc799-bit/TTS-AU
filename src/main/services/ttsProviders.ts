@@ -20,9 +20,9 @@ export interface ListSharedVoicesParams {
 
 export async function getAccount(provider: TtsProvider, apiKey: string): Promise<AccountInfo> {
   if (provider === 'elevenlabs') return elevenlabsApi.getAccount(apiKey)
-  const acc = await genvoiceApi.getAccount(apiKey)
+  const acc = await genvoiceApi.getAccount(genvoiceApi.genvoiceAuth(provider, apiKey))
   return {
-    provider: 'genvoice',
+    provider,
     label: acc.email,
     remaining: acc.credit_balance,
     unit: 'credit'
@@ -32,7 +32,7 @@ export async function getAccount(provider: TtsProvider, apiKey: string): Promise
 export async function listModels(provider: TtsProvider, apiKey: string): Promise<GenvoiceModel[]> {
   return provider === 'elevenlabs'
     ? elevenlabsApi.listModels(apiKey)
-    : genvoiceApi.listModels(apiKey)
+    : genvoiceApi.listModels(genvoiceApi.genvoiceAuth(provider, apiKey))
 }
 
 export async function listLanguages(
@@ -42,10 +42,10 @@ export async function listLanguages(
   if (provider === 'elevenlabs') {
     return elevenlabsApi.languagesFromModels(await elevenlabsApi.listModels(apiKey))
   }
-  return genvoiceApi.listLanguages(apiKey)
+  return genvoiceApi.listLanguages(genvoiceApi.genvoiceAuth(provider, apiKey))
 }
 
-// Danh sách voice hiện sẵn khi mở dropdown (chưa gõ tìm): GenVoice = voice
+// Danh sách voice hiện sẵn khi mở dropdown (chưa gõ tìm): GenVoice/Vibi = voice
 // mặc định; ElevenLabs = voice trong tài khoản (My Voices).
 export async function listDefaultVoices(
   provider: TtsProvider,
@@ -53,7 +53,7 @@ export async function listDefaultVoices(
 ): Promise<GenvoiceVoice[]> {
   return provider === 'elevenlabs'
     ? elevenlabsApi.listMyVoices(apiKey)
-    : genvoiceApi.listDefaultVoices(apiKey)
+    : genvoiceApi.listDefaultVoices(genvoiceApi.genvoiceAuth(provider, apiKey))
 }
 
 export async function listSharedVoices(
@@ -63,5 +63,5 @@ export async function listSharedVoices(
 ): Promise<{ voices: GenvoiceVoice[]; hasMore: boolean }> {
   return provider === 'elevenlabs'
     ? elevenlabsApi.listSharedVoices(apiKey, params)
-    : genvoiceApi.listSharedVoices(apiKey, params)
+    : genvoiceApi.listSharedVoices(genvoiceApi.genvoiceAuth(provider, apiKey), params)
 }

@@ -4,10 +4,11 @@ import { useJobStore } from '../store/jobStore'
 import type { TtsProvider } from '@shared/types'
 import { TTS_PROVIDER_LABELS } from '@shared/types'
 
-const PROVIDERS: TtsProvider[] = ['genvoice', 'elevenlabs']
+const PROVIDERS: TtsProvider[] = ['genvoice', 'vibi', 'elevenlabs']
 
 const KEY_PLACEHOLDER: Record<TtsProvider, string> = {
   genvoice: 'Dán GenVoice API Key (xi-api-key)...',
+  vibi: 'Dán Vibi API Key (vibi.pro → API Key)...',
   elevenlabs: 'Dán ElevenLabs API Key (elevenlabs.io → Developers → API Keys)...'
 }
 

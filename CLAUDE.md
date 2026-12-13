@@ -21,6 +21,10 @@ hiện tại) — xem mục 5 về khác biệt môi trường giữa 2 máy.
 Đây không phải là port 1:1 — ta giữ lại đúng workflow (chọn giọng → batch job
 → tạo audio hàng loạt → ghép file → xuất SRT) nhưng xây trên stack hiện đại.
 
+**Cập nhật 2026-12-13:** thêm nguồn **Vibi** (`api.vibi.pro`, cùng backend
+GenVoice — mục 2.6), user test key thật OK, đã push lên `main`, CHƯA phát
+hành (bản tiếp theo sẽ là v0.1.4). 3 nguồn: GenVoice / Vibi / ElevenLabs.
+
 **Trạng thái tổng quan (2026-11-21):** bản mới nhất **v0.1.3** — thêm nguồn
 **ElevenLabs gốc** (dùng API key ElevenLabs riêng, chọn nguồn ở thanh trên
 cùng, xem mục 2.5) + ô "Số luồng". User đã test bằng key ElevenLabs thật qua
@@ -188,6 +192,30 @@ kịch bản bằng mock server — mọi điểm dưới đây là ASSUMPTION t
   giữ tên cũ; `elevenlabsApiKeyEncrypted`; `provider`). `BatchJobConfig.provider`
   không có (job lưu từ bản cũ) = `genvoice`. "Chạy tiếp" lấy key từ secureStore
   theo nguồn của job, không theo nguồn đang chọn trên UI.
+
+### 2.6 Nguồn Vibi (vibi.pro) — thêm 2026-12-13
+
+**User đã test bằng key Vibi thật qua `npm run dev` và xác nhận OK**
+(2026-12-13). User chuyển sang dùng Vibi nhưng muốn **GIỮ nút GenVoice** —
+không xoá nguồn GenVoice. Chưa phát hành bản đóng gói có Vibi (vẫn là v0.1.3
+trên GitHub Releases). Đọc docs tại `https://vibi.pro/docs` (SPA Vue,
+nội dung YAML nằm trong chunk `https://vibi.pro/assets/<endpoint>-<hash>.js`,
+danh sách chunk trong `PublicAPIDocs-*.js`): **cùng backend với GenVoice** —
+path, body, response, header `xi-api-key`, header `x-ratelimit-*` (thấy limit
+4000), lỗi `{"error": ...}` y hệt. Base URL `https://api.vibi.pro` (web tự
+tính `https://api.<hostname>`; gọi thử không key → 401 đúng format).
+- Code: dùng chung `genvoiceApi.ts`, mọi hàm nhận `GenvoiceAuth {apiKey,
+  baseUrl}` tạo bằng `genvoiceAuth(provider, apiKey)` (`'genvoice'|'vibi'`).
+  Override base URL qua env `VIBI_BASE_URL` / `GENVOICE_BASE_URL`.
+- `TtsProvider` = `'genvoice' | 'vibi' | 'elevenlabs'`; nút "Vibi" ở thanh
+  trên cùng; key lưu riêng `vibiApiKeyEncrypted`; số luồng mặc định 4.
+- Áp dụng chung cho GenVoice + Vibi (theo docs): `eleven_v3` chỉ gửi
+  `stability` (làm tròn 0/0.5/1) + `speed`; lỗi có field `message` thì ghép
+  vào thông báo (`error: message`).
+- Docs có thêm (chưa dùng): `provider` body (minimax/capcut), `export_transcript`,
+  `GET /v1/minimax/system-voices`, `GET /v1/capcut/system-voices`,
+  `POST /v1/history/{id}/retry`, `DELETE /v1/history/{id}`, `?provider=` cho
+  `/v1/models` và `/v1/languages`.
 
 ## 3. Phân tích app tham khảo (Dani Media Auto TTS Subtitles 5.10)
 

@@ -1,12 +1,14 @@
 // Types shared between main and renderer. Keep this file free of Node/DOM-specific
 // imports so it type-checks under both tsconfig.node.json and tsconfig.web.json.
 
-// Nguồn tạo audio: qua GenVoice (bán credit) hoặc gọi thẳng ElevenLabs bằng
-// API key riêng của user. Mỗi job chỉ dùng 1 nguồn (chọn trước khi Start).
-export type TtsProvider = 'genvoice' | 'elevenlabs'
+// Nguồn tạo audio: qua GenVoice hoặc Vibi (bán credit, cùng 1 backend/API —
+// xem genvoiceApi.ts) hoặc gọi thẳng ElevenLabs bằng API key riêng của user.
+// Mỗi job chỉ dùng 1 nguồn (chọn trước khi Start).
+export type TtsProvider = 'genvoice' | 'vibi' | 'elevenlabs'
 
 export const TTS_PROVIDER_LABELS: Record<TtsProvider, string> = {
   genvoice: 'GenVoice',
+  vibi: 'Vibi',
   elevenlabs: 'ElevenLabs'
 }
 
@@ -15,6 +17,7 @@ export const TTS_PROVIDER_LABELS: Record<TtsProvider, string> = {
 // 429, app tự đợi + thử lại, nhưng đặt đúng thì nhanh hơn.
 export const DEFAULT_CONCURRENCY: Record<TtsProvider, number> = {
   genvoice: 4,
+  vibi: 4,
   elevenlabs: 3
 }
 

@@ -196,7 +196,7 @@ export function ActionToolbar(): React.JSX.Element {
             title={
               savedProvider === 'elevenlabs'
                 ? `Dùng lại giọng/settings và API key ElevenLabs của job đó. Tốn thêm ~${resumeCredits.toLocaleString('vi-VN')} ký tự.`
-                : `Dùng lại giọng/settings và API key GenVoice của job đó. Tốn thêm ~${resumeCredits.toLocaleString('vi-VN')} credit (đoạn "Chưa tải xong" không tốn thêm).`
+                : `Dùng lại giọng/settings và API key ${TTS_PROVIDER_LABELS[savedProvider]} của job đó. Tốn thêm ~${resumeCredits.toLocaleString('vi-VN')} credit (đoạn "Chưa tải xong" không tốn thêm).`
             }
             onClick={handleResume}
           >

@@ -134,17 +134,20 @@ export class BatchJobRunner {
       }, waitMs)
     }
 
-    if (this.job.provider === 'elevenlabs') {
+    const provider = this.job.provider ?? 'genvoice'
+    if (provider === 'elevenlabs') {
       await this.processElevenlabsItem(item, group, signal, onRateLimited)
       return
     }
+    // GenVoice hoặc Vibi — cùng API, chỉ khác base URL.
+    const auth = genvoiceApi.genvoiceAuth(provider, this.apiKey)
 
     try {
       if (!item.taskId) {
         item.status = 'submitting'
         this.emit(false)
         const { id: taskId } = await genvoiceApi.submitTextToSpeech(
-          this.apiKey,
+          auth,
           {
             voiceId: this.job.voiceId,
             text: item.sourceText,
@@ -160,7 +163,7 @@ export class BatchJobRunner {
       item.status = 'polling'
       this.emit(false)
 
-      const task = await genvoiceApi.pollTaskUntilDone(this.apiKey, item.taskId, {
+      const task = await genvoiceApi.pollTaskUntilDone(auth, item.taskId, {
         signal,
         onRateLimited
       })

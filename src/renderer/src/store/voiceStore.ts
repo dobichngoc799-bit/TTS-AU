@@ -121,9 +121,9 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
           selectedModelId: modelStillValid ? state.selectedModelId : ttsModels[0]?.model_id || '',
           selectedVoiceId: state.selectedVoiceId || voices[0]?.voice_id || '',
           // ElevenLabs: mặc định '' = không gửi language_code (nhiều model
-          // báo lỗi nếu gửi). GenVoice bắt buộc có → mặc định 'en'.
+          // báo lỗi nếu gửi). GenVoice/Vibi bắt buộc có → mặc định 'en'.
           selectedLanguageCode:
-            state.selectedLanguageCode || (provider === 'genvoice' ? 'en' : '')
+            state.selectedLanguageCode || (provider !== 'elevenlabs' ? 'en' : '')
         }
       })
     } catch (err) {

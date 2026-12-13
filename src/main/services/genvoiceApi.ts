@@ -13,7 +13,26 @@ export type { RateLimitOptions }
 
 // Toàn bộ call tới GenVoice API tập trung ở đây — xem CLAUDE.md mục 2 & 7
 // cho danh sách endpoint đã xác nhận bằng request thật.
-const BASE_URL = process.env.GENVOICE_BASE_URL ?? 'https://api.genvoice.pro'
+//
+// Vibi (vibi.pro) chạy CÙNG backend với GenVoice: docs giống hệt (cùng path,
+// body, response, header `xi-api-key`), web của họ tự gọi `https://api.<host>`
+// — đọc từ chunk docs JS 2026-12-13. Nên dùng chung module này, chỉ khác base
+// URL + API key (key tài khoản Vibi riêng, không dùng chung với GenVoice).
+export type GenvoiceCompatibleProvider = 'genvoice' | 'vibi'
+
+const BASE_URLS: Record<GenvoiceCompatibleProvider, string> = {
+  genvoice: process.env.GENVOICE_BASE_URL ?? 'https://api.genvoice.pro',
+  vibi: process.env.VIBI_BASE_URL ?? 'https://api.vibi.pro'
+}
+
+export interface GenvoiceAuth {
+  apiKey: string
+  baseUrl: string
+}
+
+export function genvoiceAuth(provider: GenvoiceCompatibleProvider, apiKey: string): GenvoiceAuth {
+  return { apiKey, baseUrl: BASE_URLS[provider] }
+}
 
 export class GenvoiceApiError extends Error {
   constructor(
@@ -27,10 +46,10 @@ export class GenvoiceApiError extends Error {
   }
 }
 
-function client(apiKey: string): AxiosInstance {
+function client(auth: GenvoiceAuth): AxiosInstance {
   return axios.create({
-    baseURL: BASE_URL,
-    headers: { 'xi-api-key': apiKey },
+    baseURL: auth.baseUrl,
+    headers: { 'xi-api-key': auth.apiKey },
     timeout: 30_000
   })
 }
@@ -41,9 +60,16 @@ function unwrap<T>(promise: Promise<{ data: T }>): Promise<T> {
     .catch((err) => {
       if (axios.isAxiosError(err)) {
         const body = err.response?.data
+        const code =
+          body && typeof body === 'object' && 'error' in body ? String((body as any).error) : ''
+        // Theo docs: lỗi 5xx có thêm field `message` mô tả (vd. error
+        // `provider_under_maintenance`) — ghép vào để user đọc được.
+        const detail =
+          body && typeof body === 'object' && typeof (body as any).message === 'string'
+            ? (body as any).message
+            : ''
         const message =
-          (body && typeof body === 'object' && 'error' in body && String((body as any).error)) ||
-          err.message
+          (code && detail && detail !== code ? `${code}: ${detail}` : code || detail) || err.message
         throw new GenvoiceApiError(
           message,
           err.response?.status,
@@ -64,23 +90,23 @@ export function isRateLimitError(err: unknown): boolean {
 }
 
 // GET /v1/auth/me — CONFIRMED
-export async function getAccount(apiKey: string): Promise<GenvoiceAccount> {
-  return unwrap(client(apiKey).get<GenvoiceAccount>('/v1/auth/me'))
+export async function getAccount(auth: GenvoiceAuth): Promise<GenvoiceAccount> {
+  return unwrap(client(auth).get<GenvoiceAccount>('/v1/auth/me'))
 }
 
 // GET /v1/models — CONFIRMED
-export async function listModels(apiKey: string): Promise<GenvoiceModel[]> {
-  return unwrap(client(apiKey).get<GenvoiceModel[]>('/v1/models'))
+export async function listModels(auth: GenvoiceAuth): Promise<GenvoiceModel[]> {
+  return unwrap(client(auth).get<GenvoiceModel[]>('/v1/models'))
 }
 
 // GET /v1/languages — CONFIRMED
-export async function listLanguages(apiKey: string): Promise<GenvoiceLanguage[]> {
-  return unwrap(client(apiKey).get<GenvoiceLanguage[]>('/v1/languages'))
+export async function listLanguages(auth: GenvoiceAuth): Promise<GenvoiceLanguage[]> {
+  return unwrap(client(auth).get<GenvoiceLanguage[]>('/v1/languages'))
 }
 
 // GET /v1/default-voices — CONFIRMED. Response: { voices: [...] }
-export async function listDefaultVoices(apiKey: string): Promise<GenvoiceVoice[]> {
-  const data = await unwrap(client(apiKey).get<{ voices: any[] }>('/v1/default-voices'))
+export async function listDefaultVoices(auth: GenvoiceAuth): Promise<GenvoiceVoice[]> {
+  const data = await unwrap(client(auth).get<{ voices: any[] }>('/v1/default-voices'))
   return data.voices.map((v) => ({ ...v, engine: 'elevenlabs' as const }))
 }
 
@@ -97,11 +123,11 @@ export interface ListSharedVoicesParams {
 // ra trang đầu, gây hiểu nhầm là thư viện chỉ có vài chục voice — xem
 // CLAUDE.md mục 7). Luôn truyền `search` khi user gõ tìm kiếm.
 export async function listSharedVoices(
-  apiKey: string,
+  auth: GenvoiceAuth,
   params: ListSharedVoicesParams = {}
 ): Promise<{ voices: GenvoiceVoice[]; hasMore: boolean }> {
   const data = await unwrap(
-    client(apiKey).get<{ voices: any[]; has_more: boolean }>('/v1/shared-voices', {
+    client(auth).get<{ voices: any[]; has_more: boolean }>('/v1/shared-voices', {
       params: {
         search: params.search || undefined,
         page: params.page,
@@ -116,8 +142,8 @@ export async function listSharedVoices(
 }
 
 // GET /v1/minimax/voices — CONFIRMED. Response: { voices: [...] }
-export async function listMinimaxVoices(apiKey: string): Promise<GenvoiceVoice[]> {
-  const data = await unwrap(client(apiKey).get<{ voices: any[] }>('/v1/minimax/voices'))
+export async function listMinimaxVoices(auth: GenvoiceAuth): Promise<GenvoiceVoice[]> {
+  const data = await unwrap(client(auth).get<{ voices: any[] }>('/v1/minimax/voices'))
   return data.voices.map((v) => ({ ...v, engine: 'minimax' as const }))
 }
 
@@ -131,7 +157,7 @@ export interface SubmitTtsParams {
 
 // POST /v1/text-to-speech/{voiceId} — CONFIRMED, trả 202 { id, status: 'pending' }
 export async function submitTextToSpeech(
-  apiKey: string,
+  auth: GenvoiceAuth,
   params: SubmitTtsParams,
   opts: RateLimitOptions = {}
 ): Promise<{ id: string; status: string }> {
@@ -143,7 +169,17 @@ export async function submitTextToSpeech(
   // CONFIRMED 2026-09-15: server có áp dụng voice_settings thật — test với
   // speed=0.7 cho cùng 1 đoạn text, duration audio tăng từ 5.64s lên 7.97s
   // (tỉ lệ ~1.41, khớp gần đúng với 1/0.7 ≈ 1.43). Xem CLAUDE.md mục 6.
-  if (params.voiceSettings) {
+  if (params.voiceSettings && params.modelId === 'eleven_v3') {
+    // Theo docs GenVoice/Vibi: eleven_v3 chỉ nhận stability 0 / 0.5 / 1.0
+    // (creative / natural / robust) + speed, không dùng similarity/style/
+    // speaker_boost — làm tròn stability về mức gần nhất, bỏ field còn lại.
+    // ASSUMPTION: chưa test thật server có báo lỗi nếu gửi thừa hay không.
+    const s = params.voiceSettings.stability / 100
+    body.voice_settings = {
+      stability: s < 0.25 ? 0 : s < 0.75 ? 0.5 : 1,
+      speed: params.voiceSettings.speed
+    }
+  } else if (params.voiceSettings) {
     body.voice_settings = {
       stability: params.voiceSettings.stability / 100,
       similarity_boost: params.voiceSettings.similarity_boost / 100,
@@ -155,7 +191,7 @@ export async function submitTextToSpeech(
   return withRateLimitRetry(
     () =>
       unwrap(
-        client(apiKey).post<{ id: string; status: string }>(
+        client(auth).post<{ id: string; status: string }>(
           `/v1/text-to-speech/${encodeURIComponent(params.voiceId)}`,
           body
         )
@@ -166,8 +202,8 @@ export async function submitTextToSpeech(
 }
 
 // GET /v1/history/{id} — CONFIRMED, dùng chung cho text-to-speech/voice-changer/speech-to-text
-export async function getTask(apiKey: string, taskId: string): Promise<GenvoiceTask> {
-  return unwrap(client(apiKey).get<GenvoiceTask>(`/v1/history/${encodeURIComponent(taskId)}`))
+export async function getTask(auth: GenvoiceAuth, taskId: string): Promise<GenvoiceTask> {
+  return unwrap(client(auth).get<GenvoiceTask>(`/v1/history/${encodeURIComponent(taskId)}`))
 }
 
 export interface PollOptions extends RateLimitOptions {
@@ -179,7 +215,7 @@ export interface PollOptions extends RateLimitOptions {
 // ASSUMPTION: chưa quan sát được status 'failed' thật — coi mọi status khác
 // pending/processing là kết thúc (completed hoặc lỗi) để không loop vô hạn.
 export async function pollTaskUntilDone(
-  apiKey: string,
+  auth: GenvoiceAuth,
   taskId: string,
   opts: PollOptions = {}
 ): Promise<GenvoiceTask> {
@@ -193,7 +229,7 @@ export async function pollTaskUntilDone(
     if (opts.signal?.aborted) {
       throw new GenvoiceApiError('Batch job stopped by user')
     }
-    const task = await withRateLimitRetry(() => getTask(apiKey, taskId), isRateLimitError, {
+    const task = await withRateLimitRetry(() => getTask(auth, taskId), isRateLimitError, {
       signal: opts.signal,
       onRateLimited: (waitMs) => {
         rateLimitWaitedMs += waitMs
