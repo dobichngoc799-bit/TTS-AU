@@ -22,8 +22,11 @@ hiện tại) — xem mục 5 về khác biệt môi trường giữa 2 máy.
 → tạo audio hàng loạt → ghép file → xuất SRT) nhưng xây trên stack hiện đại.
 
 **Cập nhật 2026-12-13:** thêm nguồn **Vibi** (`api.vibi.pro`, cùng backend
-GenVoice — mục 2.6), user test key thật OK, đã push lên `main`, CHƯA phát
-hành (bản tiếp theo sẽ là v0.1.4). 3 nguồn: GenVoice / Vibi / ElevenLabs.
+GenVoice — mục 2.6), user test key thật OK. **v0.1.4 đã phát hành
+2026-12-13** (commit `e1d1251`), đã verify trên GitHub: release public (không
+draft), đủ `.exe` + `.blockmap` + `latest.yml`, sha512 trong `latest.yml`
+public khớp file build local. Chưa có xác nhận auto-update 0.1.3 → 0.1.4 trên
+máy user. 3 nguồn: GenVoice / Vibi / ElevenLabs.
 
 **Trạng thái tổng quan (2026-11-21):** bản mới nhất **v0.1.3** — thêm nguồn
 **ElevenLabs gốc** (dùng API key ElevenLabs riêng, chọn nguồn ở thanh trên
@@ -197,8 +200,7 @@ kịch bản bằng mock server — mọi điểm dưới đây là ASSUMPTION t
 
 **User đã test bằng key Vibi thật qua `npm run dev` và xác nhận OK**
 (2026-12-13). User chuyển sang dùng Vibi nhưng muốn **GIỮ nút GenVoice** —
-không xoá nguồn GenVoice. Chưa phát hành bản đóng gói có Vibi (vẫn là v0.1.3
-trên GitHub Releases). Đọc docs tại `https://vibi.pro/docs` (SPA Vue,
+không xoá nguồn GenVoice. Phát hành trong v0.1.4. Đọc docs tại `https://vibi.pro/docs` (SPA Vue,
 nội dung YAML nằm trong chunk `https://vibi.pro/assets/<endpoint>-<hash>.js`,
 danh sách chunk trong `PublicAPIDocs-*.js`): **cùng backend với GenVoice** —
 path, body, response, header `xi-api-key`, header `x-ratelimit-*` (thấy limit
@@ -309,7 +311,7 @@ Import text (file/folder/srt) hoặc gõ tay
   (2026-09-24): user cài v0.1.0, app tự cập nhật lên v0.1.1 thành công. Nếu có batch job đang
   chạy khi tải xong update thì không restart (tự cài khi tắt app). Các bản
   build TRƯỚC 2026-09-23 trỏ URL placeholder nên không tự update được —
-  phải cài tay 1 lần bản mới. **v0.1.2 / v0.1.3** phát hành cùng cách
+  phải cài tay 1 lần bản mới. **v0.1.2 / v0.1.3 / v0.1.4** phát hành cùng cách
   (`npm version <x> --no-git-tag-version` → commit + push → `npm run release`
   từ PowerShell; trong tool Claude Code phải tự thêm Node portable vào PATH,
   đọc `GH_TOKEN` từ biến User bằng
@@ -494,7 +496,7 @@ không cho resize/maximize (xem mục 9 — lý do).
 gốc lúc scaffold): `Auto Split` = tắt, `Tự động tạo Srt` = tắt, `Join Mp3
 sau khi xong` = bật, `Speaker Boost` = tắt.
 
-**Packaging & phát hành:** bản hiện tại là `TTS-V1-0.1.3-setup.exe` trên
+**Packaging & phát hành:** bản hiện tại là `TTS-V1-0.1.4-setup.exe` trên
 GitHub Releases, có auto-update, icon theo ảnh user cung cấp — xem mục 4.
 
 **Để sau (không phải ưu tiên hiện tại):**
